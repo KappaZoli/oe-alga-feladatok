@@ -19,9 +19,9 @@ namespace OE.ALGA.Adatszerkezetek
             
         }
 
-        public static int Bal(int i) { return i*2; }
-        public static int Jobb(int i) { return i*2+1; }
-        public static int Szulo(int i) { return i/2; }
+        public static int Bal(int i) { return i*2+1; }
+        public static int Jobb(int i) { return i*2+2; }
+        public static int Szulo(int i) { return (i-1)/2; }
 
         public void Kupacol(int i)
         {
@@ -29,12 +29,12 @@ namespace OE.ALGA.Adatszerkezetek
             int j= Jobb(i);
             int max = -1;
 
-            if (b <= n && nagyobb(E[b], E[i]))
+            if (b < n && nagyobb(E[b], E[i]))
             {
                 max = b;
             }
             else max = i;
-            if (j <= n && nagyobb(E[j], E[i]))
+            if (j < n && nagyobb(E[j], E[max]))
             {
                 max = j;
             }
@@ -48,7 +48,7 @@ namespace OE.ALGA.Adatszerkezetek
         }
         public void KupacotEpit()
         {
-            for (int i = n/2; i > 0; i--)
+            for (int i = (n/2)-1; i >= 0; i--)
             {
                 Kupacol(i);
             }
@@ -56,7 +56,7 @@ namespace OE.ALGA.Adatszerkezetek
     }
 
 
-    public class KupacRendezes<T> : Kupac<T> where T : IComparable<T>
+    public class KupacRendezes<T> : Kupac<T> where T : IComparable
     {
         public KupacRendezes(T[] e) : base(e, e.Length, (x, y) => x.CompareTo(y) > 0)
         {
@@ -64,36 +64,36 @@ namespace OE.ALGA.Adatszerkezetek
 
         public void Rendezes()
         {
-            for(int i = n; i >1; i--)
+            for(int i = n-1; i >0; i--)
             {
                 T temp = E[0];
                 E[0]=E[i];
                 E[i]=temp;
                 n--;
-                Kupacol(1);
+                Kupacol(0);
             }
         }
     }
 
     public class KupacPrioritasosSor<T> : Kupac<T>, PrioritasosSor<T>
     {
-        public KupacPrioritasosSor( int n, Func<T, T, bool> nagyobb) : base(new T[n], n, nagyobb)
+        public KupacPrioritasosSor( int n, Func<T, T, bool> nagyobb) : base(new T[n], 0, nagyobb)
         {
-            T[] e=new T[0];
+          
         }
 
-        public bool Ures { get { return n == 0; } }
+        public bool Ures => n == 0;
 
 
         private void KulcsotFelvisz(int i)
         {
             int sz = Szulo(i);
-            if(sz>=0 && nagyobb(E[sz], E[i]))
+            if(i>0 && nagyobb(E[i], E[sz]))
             {
                 T temp = E[sz];
                 E[sz]=E[i];
                 E[i]=temp;
-                KulcsotFelvisz(i);
+                KulcsotFelvisz(sz);
             }
         }
 
@@ -109,37 +109,45 @@ namespace OE.ALGA.Adatszerkezetek
         public void Frissit(T elem)
         {
             int i = 0;
-            while (E[i].Equals(elem))i++;
+            while (i < n && !object.Equals(E[i], elem))
+            {
+                i++;
+            }
 
-            if(i < E.Length) throw new NincsElemKivetel();
-            else
+            if (i < n)
             {
                 KulcsotFelvisz(i);
                 Kupacol(i);
             }
-
+            else
+            {
+                throw new NincsElemKivetel();
+            }
         }
 
         public void Sorba(T ertek)
         {
-            if (n < E.Length)
+            if (n == E.Length)
             {
-                n++;
-                E[n] = ertek;
-                KulcsotFelvisz(n);
+                throw new NincsHelyKivetel();
+
             }
             else
             {
-                throw new NincsHelyKivetel();
+                E[n] = ertek;
+                KulcsotFelvisz(n);
+                n++;
+                
             }
         }
 
         public T Sorbol()
         {
-            if(!Ures)
+            if(n!=0)
             {
                 T max =E[0];
-                E[0] = E[n];
+                E[0] = E[n-1];
+                E[n - 1] = default;
                 n--;
                 Kupacol(0);
                 return max;
